@@ -21,7 +21,8 @@ const html = readFileSync(join(root, 'index.html'), 'utf8')
 writeFileSync(join(out, 'index.html'), html);
 
 const config = readFileSync(join(root, 'config.js'), 'utf8')
-  .replace(/window\.VOD_CONFIG = \{/, 'window.VOD_CONFIG = {\n  COMMENTS: false, // גרסת Cloudflare: בלי תגובות');
+  .replace(/LOCKED: true/, 'LOCKED: false') // מסך הנעילה רק בגיטהאב
+  .replace(/window\.VOD_CONFIG = \{/,'window.VOD_CONFIG = {\n  COMMENTS: false, // גרסת Cloudflare: בלי תגובות');
 if (!config.includes('COMMENTS: false')) throw new Error('could not set COMMENTS: false in config.js');
 writeFileSync(join(out, 'config.js'), config);
 

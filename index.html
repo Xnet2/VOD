@@ -148,6 +148,11 @@ a{color:inherit}
 .loader::before{border-color:#25f4ee;transform:translate(-3px,-3px)}
 .loader::after{border-color:#fe2c55;transform:translate(3px,3px)}
 
+/* מסך "בתהליך פתיחה בנטפרי" — מעל הכל, בלי גישה לסרטונים */
+.lock{position:absolute;inset:0;z-index:60;display:grid;place-items:center;padding:28px;text-align:center;background:#000;color:var(--fg)}
+.lock img{height:28px;width:auto;margin-bottom:26px}
+.lock h2{font-size:21px;font-weight:800;margin-bottom:8px}
+.lock p{color:var(--muted);font-size:15.5px;line-height:1.7}
 /* מסך הפתיחה: הלוגו ומתחתיו שתי נקודות (טורקיז וורוד) שמתחלפות במקומן; במפגש הן נצבעות לבן */
 .splash{display:flex;flex-direction:column;align-items:center;gap:20px;animation:splashIn .45s ease-out both}
 .splash img{height:26px;width:auto}
@@ -1011,9 +1016,36 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) feed.querySelectorAll('video').forEach(v => v.pause());
 });
 
-if (!API && !CSV) {
-  feed.innerHTML = '<div class="state"><div><h2>האתר עדיין לא מחובר</h2>יש להזין קישור CSV של הטבלה בקובץ config.js</div></div>';
-} else loadMore();
+function start() {
+  if (!API && !CSV) {
+    feed.innerHTML = '<div class="state"><div><h2>האתר עדיין לא מחובר</h2>יש להזין קישור CSV של הטבלה בקובץ config.js</div></div>';
+  } else loadMore();
+}
+
+// ---- מסך "בתהליך פתיחה בנטפרי" (LOCKED בהגדרות) ----
+// הסרטונים לא נטענים בכלל. 6 הקשות רצופות על רווח פותחות את האתר, והדפדפן זוכר את זה.
+if (cfg.LOCKED && !store.get('vod_unlock', false)) {
+  const lock = document.createElement('div');
+  lock.className = 'lock';
+  lock.innerHTML = '<div><img src="logo.png" alt="VODOS"><h2>האתר בתהליך פתיחה בנטפרי</h2><p>צוות האתר פועל מול נטפרי לאישור האתר.<br>נחזור בקרוב.</p></div>';
+  document.querySelector('.phone').appendChild(lock);
+  feed.innerHTML = '';
+  let presses = 0, last = 0;
+  const onKey = (e) => {
+    if (e.code !== 'Space' && e.key !== ' ') { presses = 0; return; }
+    e.preventDefault();
+    if (e.repeat) return; // החזקה של המקש לא נחשבת
+    const now = Date.now();
+    presses = now - last < 1500 ? presses + 1 : 1;
+    last = now;
+    if (presses < 6) return;
+    store.set('vod_unlock', true);
+    document.removeEventListener('keydown', onKey, true);
+    lock.remove();
+    start();
+  };
+  document.addEventListener('keydown', onKey, true);
+} else start();
 })();
 </script>
 </body>

@@ -4,6 +4,8 @@
 // GOOGLE_CLIENT_ID — מזהה ה-OAuth של Google להתחברות לתגובות (חייב להיות זהה לזה שבשרת).
 // LOGO_URL         — הלוגו שמופיע על הסרטון. אם הוא לא נטען, יופיע logo.png המקומי.
 window.VOD_CONFIG = {
+  // true = מסך "האתר בתהליך פתיחה בנטפרי" במקום הסרטונים (6 הקשות על רווח פותחות, והדפדפן זוכר)
+  LOCKED: true,
   SHEET_CSV: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRxzkum1yfHWulPcYhpApeP3ZlX3HKkUWMiMkJDB02LstZFBWeYYOw68MleNbNypGeG2Xl_ULhjdhCa/pub?gid=1239361687&single=true&output=csv',
   SERVER: 'https://metailim.pythonanywhere.com/vod',
   GOOGLE_CLIENT_ID: '426523025549-7c50rkn7cun4vmm2r802u0ij6egjehtg.apps.googleusercontent.com',
