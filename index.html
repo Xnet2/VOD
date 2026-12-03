@@ -599,7 +599,15 @@ function slide(v) {
   video.addEventListener('waiting', loadingOn);
   video.addEventListener('stalled', loadingOn);
   ['playing', 'canplay', 'pause', 'error', 'emptied'].forEach(ev => video.addEventListener(ev, loadingOff));
-  video.addEventListener('error', () => { if (el.isConnected && !video._hls) { const n = el.nextElementSibling; el.remove(); n && n.scrollIntoView(); } });
+  // סרטון שלא נטען (למשל חסום בסינון) יוצא מהפיד — בלי להזיז את המסך: אם הוא לא הסרטון שעל המסך, נשארים
+  // בדיוק על אותו סרטון (חלק מהדפדפנים מתקנים את המיקום לבד וחלק לא — לכן קובעים אותו במפורש);
+  // ואם זה הסרטון שעל המסך, הבא נכנס למקומו
+  video.addEventListener('error', () => {
+    if (!el.isConnected || video._hls) return;
+    const h = feed.clientHeight, cur = h ? feed.children[Math.round(feed.scrollTop / h)] : null;
+    el.remove();
+    if (cur && cur !== el && cur.isConnected) feed.scrollTop = cur.offsetTop;
+  });
   // בסוף הסרטון: טשטוש והלוגו, ואחרי OUTRO_MS מתחיל מההתחלה (אם עדיין על המסך)
   video.addEventListener('ended', () => {
     el.classList.add('outro');
@@ -1031,7 +1039,8 @@ document.addEventListener('keydown', (e) => {
   if (e.target.closest('input,textarea')) return; // בזמן הקלדה — לא לגלול ולא להשתיק
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault();
-    feed.scrollBy({ top: (e.key === 'ArrowDown' ? 1 : -1) * feed.clientHeight, behavior: 'smooth' });
+    if (e.repeat) return; // החזקת המקש לא מריצה את הפיד
+    step(e.key === 'ArrowDown' ? 1 : -1);
   } else if (e.key === 'm') setMuted(!(muted || soundLocked));
 });
 document.addEventListener('visibilitychange', () => {
@@ -1053,12 +1062,11 @@ function setBtnScroll(on) {
   store.set('vod_btnscroll', on);
   updateArrows();
 }
-// קפיצה מדויקת לסרטון הקודם / הבא (לפי מספר הסרטון שעל המסך), כדי לא להיתקע בין שני סרטונים
+// קפיצה מיידית ומדויקת לסרטון הקודם / הבא — בלי אנימציה: גלילה חלקה שלא הושלמה בזמן (במחשב איטי) והמשיכה
+// אחרי תיקון ידני גרמה לפיד "לעוף" כמה סרטונים לבד
 const step = (d) => {
-  const h = feed.clientHeight, i = Math.round(feed.scrollTop / h) + d;
-  const top = Math.max(0, Math.min(i * h, feed.scrollHeight - h));
-  feed.scrollTo({ top, behavior: 'smooth' });
-  setTimeout(() => { if (Math.abs(feed.scrollTop - top) > 2) feed.scrollTop = top; }, 700); // גיבוי אם הגלילה החלקה לא הושלמה
+  const h = feed.clientHeight; if (!h) return;
+  feed.scrollTop = Math.max(0, Math.min((Math.round(feed.scrollTop / h) + d) * h, feed.scrollHeight - h));
 };
 stepUp.onclick = () => step(-1);
 stepDown.onclick = () => step(1);
